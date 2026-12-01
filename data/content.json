@@ -1,29 +1,18 @@
 {
-  "title": "Подарок Соне",
-  "hint": "Оставь здесь немного своих мыслей...",
-  "songTitle": "Название песни",
-  "secretWord": "любовь",
-  "unlockMessage": "Ты нашла тайный подарок.",
+  "title": "Geschenk",
+  "hint": "Etwas",
+  "songTitle": "Lieds Tittel",
+  "secretWord": "Freund",
+  "unlockMessage": "Suprise!",
   "captions": {
-    "ИМЯ_ФОТО.jpg": "Подпись под фото"
+    "ИМЯ_ФОТО.jpg": "Datum"
   },
   "notes": {
     "ИМЯ_ФОТО.jpg": [
       {
-        "title": "Заголовок записки",
-        "text": "Текст записки. Откроется на весь экран и напечатается по буквам."
-      },
-      {
-        "title": "Запечатанная",
-        "text": "Нужно сломать печать кликом.",
-        "seal": true
-      },
-      {
-        "title": "Откроется позже",
-        "text": "Скрыто до даты.",
-        "until": "2027-01-01"
+        "title": ". Notitz",
+        "text": "Text der Notiz. Wird im Vollbildmodus angezeigt und Buchstabe für Buchstabe vorgelesen."
       }
-    ]
   },
   "secrets": {}
 }
