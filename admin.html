@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Наблюдатель</title>
+<style>
+body{margin:0;padding:1.5rem;background:#0b0709;color:#d0d3da;font:16px/1.5 Georgia,serif}
+h1,h2{font-weight:400;letter-spacing:.1em}
+input,select,button{background:#1a0b10;color:#d0d3da;border:1px solid #8d919b;padding:.3rem .8rem;font:inherit}
+button{cursor:pointer}
+#info{margin-left:.6rem}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:2rem;margin-top:1.5rem}
+.bar{display:flex;align-items:center;gap:.6rem;margin:.3rem 0}
+.bar img{width:42px;height:42px;object-fit:cover;border-radius:3px}
+.bar span{flex:0 0 200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:14px;background:#a02439;border-radius:2px}
+.bar b{font-weight:400;color:#8d919b}
+</style></head><body>
+<h1>Панель наблюдателя</h1>
+<p><input id="k" type="password" placeholder="ADMIN_KEY"> <button id="go">загрузить</button> <button id="hc">проверить воркер</button> <select id="yr"></select><span id="info"></span></p>
+<div class="g" id="out"></div>
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const SEC = { ps: "Фото, секунд", ss: "Песни, секунд", vs: "Кружки, секунд", tabs: "Вкладки, секунд", notes: "Записки, открытий", btn: "Кнопки, нажатий", up: "Загруженные песни" };
+let rows = [], base = "";
+$("#k").value = sessionStorage.getItem("ak") || "";
+async function cfg() { let u = (window.GIFT_CONFIG && GIFT_CONFIG.notifyUrl) || ""; if (!u) { const r = await fetch("data/extras.json", { cache: "no-store" }); if (r.ok) u = (await r.json()).notifyUrl || ""; } if (!u) throw new Error("не задан notifyUrl (config.js или data/extras.json)"); base = u.replace(/\/+$/, ""); }
+$("#hc").onclick = async () => {
+  try { await cfg(); const h = await (await fetch(base + "/health")).json();
+    $("#info").textContent = `Telegram: ${h.telegram ? "да" : "НЕТ"}, SITE_KEY: ${h.siteKey ? "да" : "НЕТ"}, KV (STATS): ${h.kv ? "да" : "НЕТ"}, ADMIN_KEY: ${h.adminKey ? "да" : "НЕТ"}, Firebase API key: ${h.firebaseAuthStatus === "valid" ? "действителен" : h.firebaseAuthStatus === "missing" ? "не задан" : h.firebaseAuthStatus === "invalid" ? "НЕВЕРНЫЙ" : "не удалось проверить"}`;
+  } catch (e) { $("#info").textContent = "Ошибка: " + e.message; }
+};
+$("#go").onclick = async () => {
+  const k = $("#k").value.trim(); sessionStorage.setItem("ak", k);
+  if (!/^[\x21-\x7E]+$/.test(k)) { $("#info").textContent = "Ошибка: ADMIN_KEY должен состоять только из латинских букв, цифр и знаков (проверь раскладку)"; return; }
+  try {
+    await cfg(); const r = await fetch(base + "/stats", { headers: { "X-Admin": k } });
+    if (r.status === 403) throw new Error("неверный ADMIN_KEY");
+    if (!r.ok) throw new Error("воркер ответил HTTP " + r.status + " (проверь привязку KV с именем STATS и секрет ADMIN_KEY)");
+    rows = await r.json();
+  } catch (e) { $("#info").textContent = "Ошибка: " + e.message; return; }
+  const ys = [...new Set(rows.map(r => new Date(r.t).getFullYear()).filter(Number.isFinite))].sort();
+  const yearSelect = $("#yr");
+  yearSelect.replaceChildren(new Option("все годы", ""));
+  ys.forEach(y => yearSelect.add(new Option(String(y), String(y))));
+  draw();
+};
+$("#yr").onchange = draw;
+function draw() {
+  const y = $("#yr").value;
+  const R = rows.filter(r => !y || new Date(r.t).getFullYear() === Number(y));
+  const A = {};
+  R.forEach(r => Object.keys(SEC).forEach(f => {
+    A[f] = A[f] || {};
+    for (const [key, rawValue] of Object.entries(r[f] || {})) {
+      const value = Number(rawValue);
+      if (!Number.isFinite(value)) continue;
+      A[f][key] = (A[f][key] || 0) + value;
+    }
+  }));
+  $("#info").textContent = R.length ? R.length + " сессий" : "Сессий пока нет: сайт ещё ничего не присылал";
+  const out = $("#out");
+  out.replaceChildren();
+  Object.entries(SEC).forEach(([field, title]) => {
+    const section = document.createElement("section");
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    section.append(heading);
+    const entries = Object.entries(A[field] || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const max = entries.length ? Math.max(entries[0][1], 1) : 1;
+    if (!entries.length) {
+      section.append(document.createTextNode("—"));
+    } else {
+      entries.forEach(([key, value]) => {
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        if (field === "ps") {
+          const img = document.createElement("img");
+          img.alt = "";
+          img.src = "photos/" + encodeURIComponent(key);
+          img.addEventListener("error", () => {
+            if (!img.dataset.fallback) {
+              img.dataset.fallback = "1";
+              img.src = "my-photos/" + encodeURIComponent(key);
+            }
+          }, { once: true });
+          bar.append(img);
+        }
+        const label = document.createElement("span");
+        label.textContent = key;
+        label.title = key;
+        const meter = document.createElement("i");
+        meter.style.width = Math.max(0, Math.min(160, Math.round(value / max * 160))) + "px";
+        const number = document.createElement("b");
+        number.textContent = String(value);
+        bar.append(label, meter, number);
+        section.append(bar);
+      });
+    }
+    out.append(section);
+  });
+}
+</script></body></html>
