@@ -12,7 +12,7 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 const $ = s => document.querySelector(s);
-const NAMES = ["Алтарь", "Зелья", "Записка", "Для тебя"];
+const NAMES = ["Altar", "Buch", "Notitz", "Fuer Dich"];
 let C, F, cur = 0;
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
